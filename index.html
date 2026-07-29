@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Lista de Compras</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+background:#eceff1;
+padding-bottom:100px;
+}
+
+header{
+
+background:#2e7d32;
+color:white;
+padding:18px;
+text-align:center;
+font-size:24px;
+font-weight:bold;
+
+}
+
+.container{
+
+padding:15px;
+
+}
+
+input{
+
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+border:1px solid #bbb;
+font-size:16px;
+
+}
+
+button{
+
+width:100%;
+padding:13px;
+margin-top:10px;
+border:none;
+border-radius:10px;
+font-size:16px;
+cursor:pointer;
+
+}
+
+.adicionar{
+
+background:#2e7d32;
+color:white;
+
+}
+
+.limpar{
+
+background:#d32f2f;
+color:white;
+
+}
+
+#pesquisa{
+
+margin-bottom:15px;
+
+}
+
+.card{
+
+background:white;
+padding:12px;
+margin-top:12px;
+border-radius:12px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+box-shadow:0 2px 6px rgba(0,0,0,.1);
+
+}
+
+.card h3{
+
+font-size:18px;
+
+}
+
+.card span{
+
+color:#555;
+
+}
+
+.acoes{
+
+display:flex;
+gap:8px;
+align-items:center;
+
+}
+
+.editar{
+
+background:#ff9800;
+color:white;
+border:none;
+padding:8px 12px;
+border-radius:8px;
+cursor:pointer;
+
+}
+
+.excluir{
+
+background:#d32f2f;
+color:white;
+border:none;
+padding:8px 12px;
+border-radius:8px;
+cursor:pointer;
+
+}
+
+.resumo{
+
+background:white;
+margin-top:20px;
+padding:15px;
+border-radius:12px;
+box-shadow:0 2px 6px rgba(0,0,0,.1);
+
+}
+
+.resumo div{
+
+margin-top:8px;
+font-size:17px;
+
+}
+
+.total{
+
+font-size:24px;
+font-weight:bold;
+color:#2e7d32;
+
+}
+
+.progresso{
+
+width:100%;
+height:22px;
+background:#ddd;
+border-radius:20px;
+overflow:hidden;
+margin-top:15px;
+
+}
+
+#barra{
+
+height:100%;
+width:0%;
+background:#2e7d32;
+transition:.3s;
+
+}
+
+.vazio{
+
+text-align:center;
+padding:25px;
+color:#777;
+
+}
+
+.dark{
+
+background:#212121;
+color:white;
+
+}
+
+.dark header{
+
+background:#111;
+
+}
+
+.dark .card,
+.dark .resumo{
+
+background:#333;
+color:white;
+
+}
+
+.dark input{
+
+background:#444;
+color:white;
+border:1px solid #666;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+🛒 Lista de Compras
+
+</header>
+
+<div class="container">
+
+<input
+id="pesquisa"
+placeholder="Pesquisar produto..."
+onkeyup="pesquisar()">
+
+<input
+id="nome"
+placeholder="Nome do produto">
+
+<input
+id="valor"
+type="number"
+step="0.01"
+placeholder="Valor">
+
+<input
+id="quantidade"
+type="number"
+value="1">
+
+<button
+class="adicionar"
+onclick="adicionar()">
+
+Adicionar Produto
+
+</button>
+
+<button
+onclick="tema()">
+
+🌙 Alternar Tema
+
+</button>
+
+<button
+class="limpar"
+onclick="limparTudo()">
+
+🗑 Limpar Lista
+
+</button>
+
+<div id="lista"></div>
+
+<div class="resumo">
+
+<div>
+Produtos:
+<b id="produtos">0</b>
+</div>
+
+<div>
+Unidades:
+<b id="unidades">0</b>
+</div>
+
+<div>
+Comprados:
+<b id="comprados">0</b>
+</div>
+
+<div>
+Restantes:
+<b id="restantes">0</b>
+</div>
+
+<div>
+Total Comprado:
+<b id="valorComprado">R$ 0,00</b>
+</div>
+
+<div>
+Total Restante:
+<b id="valorRestante">R$ 0,00</b>
+</div>
+
+<div class="total">
+
+Total Geral
+
+<br>
+
+R$
+<span id="total">0,00</span>
+
+</div>
+
+<div class="progresso">
+
+<div id="barra"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let lista=[];
+
+let filtro="";
+function salvar(){
+    localStorage.setItem("listaCompras", JSON.stringify(lista));
+}
+
+function carregar(){
+    const dados = localStorage.getItem("listaCompras");
+    if(dados){
+        lista = JSON.parse(dados);
+    }
+    atualizar();
+}
+
+function adicionar(){
+
+    const nome = document.getElementById("nome").value.trim();
+    const valor = parseFloat(document.getElementById("valor").value);
+    const quantidade = parseInt(document.getElementById("quantidade").value) || 1;
+
+    if(nome==""){
+        alert("Digite o nome do produto.");
+        return;
+    }
+
+    if(isNaN(valor)){
+        alert("Digite o valor.");
+        return;
+    }
+
+    lista.push({
+        nome,
+        valor,
+        quantidade,
+        comprado:false
+    });
+
+    document.getElementById("nome").value="";
+    document.getElementById("valor").value="";
+    document.getElementById("quantidade").value=1;
+
+    salvar();
+    atualizar();
+
+}
+
+function marcar(i){
+
+    lista[i].comprado=!lista[i].comprado;
+
+    salvar();
+
+    atualizar();
+
+}
+
+function excluir(i){
+
+    if(confirm("Excluir este produto?")){
+
+        lista.splice(i,1);
+
+        salvar();
+
+        atualizar();
+
+    }
+
+}
+
+function editar(i){
+
+    let nome = prompt("Nome:",lista[i].nome);
+
+    if(nome==null) return;
+
+    let valor = prompt("Valor:",lista[i].valor);
+
+    if(valor==null) return;
+
+    let quantidade = prompt("Quantidade:",lista[i].quantidade);
+
+    if(quantidade==null) return;
+
+    lista[i].nome=nome;
+    lista[i].valor=parseFloat(valor);
+    lista[i].quantidade=parseInt(quantidade);
+
+    salvar();
+
+    atualizar();
+
+}
+
+function pesquisar(){
+
+    filtro=document.getElementById("pesquisa").value.toLowerCase();
+
+    atualizar();
+
+}
+
+function limparTudo(){
+
+    if(confirm("Apagar toda a lista?")){
+
+        lista=[];
+
+        salvar();
+
+        atualizar();
+
+    }
+
+}
+
+function tema(){
+
+    document.body.classList.toggle("dark");
+
+}
+function atualizar(){
+
+    let html="";
+
+    let produtos=lista.length;
+    let unidades=0;
+    let comprados=0;
+
+    let total=0;
+    let totalComprado=0;
+    let totalRestante=0;
+
+    lista.forEach((p,i)=>{
+
+        if(filtro!="" && !p.nome.toLowerCase().includes(filtro)){
+            return;
+        }
+
+        unidades+=p.quantidade;
+
+        let subtotal=p.valor*p.quantidade;
+
+        total+=subtotal;
+
+        if(p.comprado){
+            comprados++;
+            totalComprado+=subtotal;
+        }else{
+            totalRestante+=subtotal;
+        }
+
+        html+=`
+        <div class="card">
+
+            <div>
+
+                <h3>${p.nome}</h3>
+
+                <span>
+                R$ ${p.valor.toFixed(2)} × ${p.quantidade}
+                </span>
+
+            </div>
+
+            <div class="acoes">
+
+                <input
+                type="checkbox"
+                ${p.comprado?"checked":""}
+                onclick="marcar(${i})">
+
+                <button
+                class="editar"
+                onclick="editar(${i})">
+                ✏️
+                </button>
+
+                <button
+                class="excluir"
+                onclick="excluir(${i})">
+                🗑
+                </button>
+
+            </div>
+
+        </div>
+        `;
+
+    });
+
+    if(html==""){
+        html='<div class="vazio">Nenhum produto encontrado.</div>';
+    }
+
+    document.getElementById("lista").innerHTML=html;
+
+    document.getElementById("produtos").innerText=produtos;
+    document.getElementById("unidades").innerText=unidades;
+    document.getElementById("comprados").innerText=comprados;
+    document.getElementById("restantes").innerText=produtos-comprados;
+
+    document.getElementById("total").innerText=total.toFixed(2);
+    document.getElementById("valorComprado").innerText="R$ "+totalComprado.toFixed(2);
+    document.getElementById("valorRestante").innerText="R$ "+totalRestante.toFixed(2);
+
+    let porcentagem=0;
+
+    if(produtos>0){
+        porcentagem=(comprados/produtos)*100;
+    }
+
+    document.getElementById("barra").style.width=porcentagem+"%";
+
+}
+
+carregar();
+
+</script>
+
+</body>
+</html>
